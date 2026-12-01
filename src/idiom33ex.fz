@@ -1,12 +1,19 @@
 ex33 =>
 
-  # Note that this code does not solve the ABA problem: https://en.wikipedia.org/wiki/ABA_problem
+  f(i i64) => i+1
 
-  f(i) => i+1
+  lm  : mutate is
 
-  x := concur.atomic i64 .new 0
+  lm ! ()->
 
-  for y := x.read, x.read
-  while !x.compare_and_set y (f y)
+    # another thread may only read this var
+    #  - inside of an exclusive section
+    #  - if modifications of the var have been disallowed via `mutate.close`
+    #  - if '`lm` would be an atomic mutate
+    #
+    x := lm.env.var 0
 
-  say x.read
+    lm.env.exclusive ()->
+      x <- f x.get
+
+    say x.get
